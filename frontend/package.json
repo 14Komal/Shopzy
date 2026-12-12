@@ -1,0 +1,16 @@
+{
+  "name": "shopzy",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/main.jsx --bundle --minify --outfile=dist/app.js && cp index.html dist/ && cp -R photos dist/",
+    "dev": "npm run build && node server.mjs",
+    "test": "esbuild test.jsx --bundle --platform=node --outfile=dist/test.cjs && node --test dist/test.cjs"
+  },
+  "dependencies": {
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
