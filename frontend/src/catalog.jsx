@@ -298,6 +298,7 @@ export function Catalog({ initial, sub, query, products, heart }) {
   );
 }
 export function Detail({
+  preview,
   p,
   heart,
   manager,
@@ -379,7 +380,7 @@ export function Detail({
                 </div>
               ),
           )}
-          {!manager && (
+          {!preview && !manager && (
             <div className="actions">
               <button
                 disabled={!p.stock || qty >= Math.min(99, p.stock)}
@@ -403,32 +404,38 @@ export function Detail({
               entire line. Buy now sets this item to one.
             </p>
           )}
-          <form
-            className="pin"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              try {
-                const result = await api("delivery?pin=" + e.target.pin.value);
-                set("Estimated delivery by " + result.date);
-              } catch (err) {
-                set(err.message);
-              }
-            }}
-          >
-            <input
-              aria-label="Delivery PIN"
-              name="pin"
-              required
-              pattern="[1-9][0-9]{5}"
-              placeholder="Delivery PIN code"
-              onChange={() => set("")}
-            />
-            <button>Check</button>
-          </form>
-          <p role="status">{delivery}</p>
-          <p>
-            Free delivery · <a href="#help/returns">7-day returns</a>
-          </p>
+          {!preview && (
+            <>
+              <form
+                className="pin"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  try {
+                    const result = await api(
+                      "delivery?pin=" + e.target.pin.value,
+                    );
+                    set("Estimated delivery by " + result.date);
+                  } catch (err) {
+                    set(err.message);
+                  }
+                }}
+              >
+                <input
+                  aria-label="Delivery PIN"
+                  name="pin"
+                  required
+                  pattern="[1-9][0-9]{5}"
+                  placeholder="Delivery PIN code"
+                  onChange={() => set("")}
+                />
+                <button>Check</button>
+              </form>
+              <p role="status">{delivery}</p>
+              <p>
+                Free delivery · <a href="#help/returns">7-day returns</a>
+              </p>
+            </>
+          )}
           {coupons.map((c) => (
             <p key={c.id}>
               <b>{c.title}</b> · {c.percent}% off from {money(c.minimum)}

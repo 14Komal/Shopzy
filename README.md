@@ -122,3 +122,13 @@ To check the UI, use a customer session and a separate private window for the se
 - GET /api/products, /api/discover and /api/delivery plus POST /api/register and /api/login are public. Protected requests use a bearer JWT from session storage. Passwords use BCrypt. Tokens expire after eight hours. Logout revokes all sessions for that account.
 - GET /api/me returns role-specific data. Writes use /api/lists, /api/addresses, /api/checkout, /api/payments, /api/orders, /api/products, /api/users, /api/preferences, /api/views, /api/support and /api/campaigns. The service checks role and ownership on the server.
 - Checkout locks product rows in ID order, verifies availability and total, and commits order snapshots and cart removal together. Razorpay reserves inventory before opening its widget. Each product line has its own tracking status and shares the checkout reference. Shipping is free. Prices use whole rupees.
+
+## Deploy the storefront on Vercel
+
+Use the repository root for the shopzy project, with GitHub repository 14Komal/Shopzy and production branch main. The root vercel.ts installs dependencies in frontend and publishes frontend/dist only. Commit the deployment files and push main before connecting GitHub so future builds use these settings.
+
+Run `sh deploy-vercel.sh` in an authenticated Vercel CLI session with the intended team active. On the first run it creates shopzy, links the directory and connects GitHub. Grant the Vercel GitHub app access to 14Komal/Shopzy if prompted. If the project already exists, inspect it before linking with `vercel link --project shopzy --yes` and `vercel git connect https://github.com/14Komal/Shopzy.git --project shopzy --yes`.
+
+Leave SHOPZY_API_ORIGIN unset until Railway is ready. The Vercel-only preview embeds 64 demo products from the existing catalog. Search, filters and detail pages work without an API. Account, payment, cart, wishlist and support actions stay hidden. This build does not change Docker or the local dev server.
+
+After Railway deployment, export SHOPZY_API_ORIGIN as the public HTTPS origin of Spring Boot without /api and rerun `sh deploy-vercel.sh`. The script checks the backend, updates the production environment variable, deploys, and checks the storefront and API responses. For Git deployments set the same variable for each Vercel environment that needs it and redeploy. Keep all database and payment secrets on Railway.

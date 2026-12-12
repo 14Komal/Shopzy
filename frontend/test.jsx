@@ -303,3 +303,23 @@ for (const action of ["verify", "failed", "cancel"]) {
     }
   });
 }
+
+test("catalog preview keeps search and product browsing without backend actions", () => {
+  const preview = { products, discovery: { campaigns: [], trending: [1] } };
+  for (const [route, label] of [
+    ["home", "Trending Now"],
+    ["search/Nike", "Nike Red Run"],
+    ["product/1", "Specifications"],
+    ["checkout", "Browse the preview catalog"],
+  ]) {
+    global.location = { hash: "#" + route };
+    const html = renderToStaticMarkup(
+      <App preview={preview} initialProducts={products} />,
+    );
+    assert.ok(html.includes(label));
+    assert.doesNotMatch(
+      html,
+      /Add to cart|Buy now|Sign in|Delivery PIN|#support|#wishlist/,
+    );
+  }
+});

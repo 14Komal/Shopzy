@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Icon } from "./shared";
 import { money, total, readList, remember, filterProducts } from "./store";
 export function Header({
+  preview,
   user,
   manager,
   categories,
@@ -123,29 +124,36 @@ export function Header({
               </div>
             )}
           </form>
-          <a aria-label="Profile" href={user ? "#account" : "#login"}>
-            <Icon name="user" />
-            <span>{user?.name.split(" ")[0] || "Sign in"}</span>
-          </a>
-          {manager ? (
-            <a href="#dashboard">Dashboard</a>
+          {preview ? (
+            <a href="#shop">Shop all</a>
           ) : (
             <>
-              <a aria-label="Wishlist" href="#wishlist">
-                <Icon name="heart" />
-                <span>Wishlist</span>
+              {" "}
+              <a aria-label="Profile" href={user ? "#account" : "#login"}>
+                <Icon name="user" />
+                <span>{user?.name.split(" ")[0] || "Sign in"}</span>
               </a>
-              <button
-                className="cartToggle"
-                onClick={() => drawer(true)}
-                aria-label={"Cart " + count}
-              >
-                <Icon name="cart" />
-                <span>Cart</span>
-                <b>{count}</b>
-              </button>
+              {manager ? (
+                <a href="#dashboard">Dashboard</a>
+              ) : (
+                <>
+                  <a aria-label="Wishlist" href="#wishlist">
+                    <Icon name="heart" />
+                    <span>Wishlist</span>
+                  </a>
+                  <button
+                    className="cartToggle"
+                    onClick={() => drawer(true)}
+                    aria-label={"Cart " + count}
+                  >
+                    <Icon name="cart" />
+                    <span>Cart</span>
+                    <b>{count}</b>
+                  </button>
+                </>
+              )}
             </>
-          )}
+          )}{" "}
         </div>
         <nav
           className={"wrap " + (menu ? "expanded" : "")}

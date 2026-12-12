@@ -7,7 +7,7 @@ import { Preferences } from "./campaigns";
 import { Checkout, Pending } from "./checkout";
 import { Dashboard, Locations, Orders, Support } from "./management";
 const go = (path) => (location.hash = path);
-export default function App({ initialProducts, initialProfile = {} }) {
+export default function App({ preview, initialProducts, initialProfile = {} }) {
   const [route, setRoute] = useState(location.hash.slice(1) || "home");
   const [products, setProducts] = useState(initialProducts || []);
   const [profile, setProfile] = useState(initialProfile);
@@ -16,7 +16,7 @@ export default function App({ initialProducts, initialProfile = {} }) {
   const [notice, setNotice] = useState("");
   const [loaded, setLoaded] = useState(!!initialProducts);
   const [open, drawer] = useState(false);
-  const [discovery, discover] = useState({});
+  const [discovery, discover] = useState(preview?.discovery || {});
   const [page, arg = "", sub] = route.split("/");
   const {
     user,
@@ -44,9 +44,19 @@ export default function App({ initialProducts, initialProfile = {} }) {
     async function load() {
       const id =
         page === "product" && products.some((p) => p.id === +arg) ? +arg : null;
-      const history = "shopzy.recent";
+      const history = preview ? "shopzy.preview.recent" : "shopzy.recent";
       if (id && user?.role === "CUSTOMER") await api("views/" + id, "POST");
       const recent = user ? [] : id ? remember(history, id) : readList(history);
+      if (preview) {
+        const source = products.find((p) => p.id === id);
+        const similar = source
+          ? products
+              .filter((p) => p.id !== id && p.category === source.category)
+              .map((p) => p.id)
+          : [];
+        discover({ ...preview.discovery, recent, similar });
+        return;
+      }
       const data = await api(
         "discover?recent=" + recent.join(",") + (id ? "&product=" + id : ""),
       );
@@ -98,7 +108,7 @@ export default function App({ initialProducts, initialProfile = {} }) {
       window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", change);
-    run(refresh);
+    if (!preview) run(refresh);
     return () => window.removeEventListener("hashchange", change);
   }, []);
   useEffect(() => {
@@ -139,6 +149,7 @@ export default function App({ initialProducts, initialProfile = {} }) {
     );
   }
   function heart(p) {
+    if (preview) return null;
     const active = wishlist.some((e) => e.product === p.id);
     return (
       !manager && (
@@ -171,6 +182,12 @@ export default function App({ initialProducts, initialProfile = {} }) {
     );
   }
   function view() {
+    if (preview && !["home", "shop", "search", "product"].includes(page))
+      return (
+        <a className="button" href="#shop">
+          Browse the preview catalog
+        </a>
+      );
     if (page === "login" || page === "register") {
       const register = page === "register";
       return (
@@ -239,6 +256,7 @@ export default function App({ initialProducts, initialProfile = {} }) {
       return p ? (
         <Detail
           key={p.id}
+          preview={!!preview}
           paired={discovery.paired}
           {...{ p, heart, entry, manager, coupons, ranked, cart }}
         />
@@ -397,7 +415,13 @@ export default function App({ initialProducts, initialProfile = {} }) {
   }
   return (
     <>
+      {preview && (
+        <div className="offers">
+          Catalog preview · Sign-in and checkout are coming soon
+        </div>
+      )}
       <Header
+        preview={!!preview}
         key={searchKey}
         {...{
           searchKey,
@@ -430,7 +454,16 @@ export default function App({ initialProducts, initialProfile = {} }) {
         {notice && <aside role="status">{notice}</aside>}
         <fieldset disabled={busy}>{view()}</fieldset>
       </main>
-      <Footer />
+      {preview ? (
+        <footer>
+          <div className="wrap">
+            <a href="#home">SHOPZY</a>
+            <a href="#shop">All products</a>
+          </div>
+        </footer>
+      ) : (
+        <Footer />
+      )}
     </>
   );
 }
