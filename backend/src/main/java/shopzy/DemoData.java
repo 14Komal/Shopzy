@@ -16,6 +16,10 @@ class DemoData implements CommandLineRunner {
     private final BCryptPasswordEncoder encoder;
     @Value("${shopzy.demo}") private String password;
 
+    @Value("${shopzy.railway:false}") private boolean railway;
+    @Value("${BOOTSTRAP_ADMIN_PASSWORD:}") private String adminPassword;
+    @Value("${BOOTSTRAP_SELLER_PASSWORD:}") private String sellerPassword;
+
     DemoData(Campaigns campaigns, Products products, Accounts accounts, BCryptPasswordEncoder encoder) {
         this.campaigns = campaigns;
         this.products = products;
@@ -25,12 +29,23 @@ class DemoData implements CommandLineRunner {
 
     @Override @Transactional
     public void run(String... args) {
-        if (password.isBlank() || campaigns.count()!=0) return;
-        StoreService.require(password.length()>=12,"Use a longer demo password");
-        if (accounts.count()==0) {
-            account("Admin","ADMIN");
-            account("Aditi","CUSTOMER");
-            account("Studio","SELLER");
+        if (railway) {
+            if (!password.isBlank()) throw new IllegalStateException("Unset DEMO_PASSWORD on Railway");
+            // Bootstrap only a new database. Never reset passwords or repopulate edited data.
+            if (accounts.count() != 0) return;
+            if (!validSecret(adminPassword) || !validSecret(sellerPassword) || adminPassword.equals(sellerPassword)) {
+                throw new IllegalStateException("Set separate BOOTSTRAP_ADMIN_PASSWORD and BOOTSTRAP_SELLER_PASSWORD (16-72 bytes)");
+            }
+            account("Admin","ADMIN",adminPassword);
+            account("Studio","SELLER",sellerPassword);
+        } else {
+            if (password.isBlank() || campaigns.count()!=0) return;
+            StoreService.require(password.length()>=12,"Use a longer demo password");
+            if (accounts.count()==0) {
+                account("Admin","ADMIN",password);
+                account("Aditi","CUSTOMER",password);
+                account("Studio","SELLER",password);
+            }
         }
         var demo=accounts.findByEmail("seller@shopzy.test");
         if(demo.isEmpty() || !"SELLER".equals(demo.get().role) || !demo.get().enabled) return;
@@ -102,12 +117,17 @@ class DemoData implements CommandLineRunner {
         campaigns.save(c);
     }
 
-    private Account account(String name,String role) {
+    private boolean validSecret(String value) {
+        return value != null && !value.isBlank() && value.length() >= 16
+            && value.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72;
+    }
+
+    private Account account(String name,String role,String rawPassword) {
         Account a = new Account();
         a.name = name;
         a.role = role;
         a.email = role.toLowerCase()+"@shopzy.test";
-        a.password = encoder.encode(password);
+        a.password = encoder.encode(rawPassword);
         return accounts.save(a);
     }
 

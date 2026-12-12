@@ -18,7 +18,7 @@ class PaymentRecovery {
         this.gateway=gateway;
     }
 
-    @Scheduled(fixedDelay=300000,initialDelay=300000)
+    @Scheduled(fixedDelayString="${shopzy.recovery-delay:300000}",initialDelayString="${shopzy.recovery-delay:300000}")
     void reconcile() {
         if (!gateway.enabled()) return;
         for (Payment payment:payments.findByStateAndCreatedBefore("Pending",Instant.now().minusSeconds(1800))) {

@@ -1,5 +1,8 @@
 package shopzy;
 
+import java.util.List;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
@@ -31,10 +34,28 @@ class Security {
         return NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
     }
 
-    @Bean SecurityFilterChain chain(HttpSecurity http) throws Exception {
+    @Bean
+    UrlBasedCorsConfigurationSource corsConfigurationSource(
+            @Value("${shopzy.allowed-origins:http://localhost:5173,http://127.0.0.1:5173}") String origins) {
+        var cors = new CorsConfiguration();
+        for (String origin : origins.split(",")) {
+            if (origin.contains("*") || origin.isBlank()) throw new IllegalStateException("Use exact frontend origins");
+            cors.addAllowedOrigin(origin.trim());
+        }
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        cors.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        cors.setAllowCredentials(false);
+        cors.setMaxAge(1800L);
+        var source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**",cors);
+        return source;
+    }
+
+    @Bean SecurityFilterChain chain(HttpSecurity http, UrlBasedCorsConfigurationSource corsConfigurationSource) throws Exception {
         return http.csrf(c -> c.disable())
+            .cors(c -> c.configurationSource(corsConfigurationSource))
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(a -> a.requestMatchers(GET,"/api/products","/api/discover","/api/delivery").permitAll()
+            .authorizeHttpRequests(a -> a.requestMatchers(GET,"/api/health","/api/products","/api/discover","/api/delivery").permitAll()
                 .requestMatchers(POST,"/api/login","/api/register").permitAll()
                 .anyRequest().authenticated())
             .oauth2ResourceServer(r -> r.jwt(j -> {})).build();

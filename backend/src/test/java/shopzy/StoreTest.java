@@ -19,6 +19,7 @@ import static org.mockito.Mockito.*;
     "spring.datasource.password=test",
     "spring.jpa.hibernate.ddl-auto=create-drop",
     "shopzy.secret=01234567890123456789012345678901",
+    "shopzy.allowed-origins=https://shopzy-rho.vercel.app",
     "shopzy.demo=shopzy-test-123"
 })
 @AutoConfigureMockMvc
@@ -42,6 +43,18 @@ class StoreTest {
         return ok(post("/api/login"),null,"""
             {"email":"%s@shopzy.test","password":"shopzy-test-123"}
             """.formatted(role)).get("token").asText();
+    }
+
+    @Test void readinessAndCors() throws Exception {
+        mvc.perform(get("/api/health")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
+        String origin="https://shopzy-rho.vercel.app";
+        mvc.perform(options("/api/me").header("Origin",origin)
+            .header("Access-Control-Request-Method","GET")
+            .header("Access-Control-Request-Headers","Authorization,Content-Type"))
+            .andExpect(status().isOk()).andExpect(header().string("Access-Control-Allow-Origin",origin));
+        mvc.perform(options("/api/me").header("Origin","https://unrelated.example")
+            .header("Access-Control-Request-Method","GET")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/me").header("Origin",origin)).andExpect(status().isUnauthorized());
     }
 
     @Test void registrationAndRevocation() throws Exception {
