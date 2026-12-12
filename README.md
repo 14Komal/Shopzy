@@ -130,6 +130,7 @@ The existing **14komals-projects/shopzy** project is linked to the repository ro
 | Setting | Value |
 | --- | --- |
 | Framework preset | Other (static esbuild) |
+| Node.js | 24.x (npm 11) |
 | Install | `npm ci --include=dev` |
 | Build without Railway | `npm run build:preview` |
 | Build with Railway | `npm run build` |

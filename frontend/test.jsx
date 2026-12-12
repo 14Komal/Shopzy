@@ -106,6 +106,19 @@ import { Home, Detail } from "./src/catalog";
 import { remember } from "./src/store";
 import { Campaigns } from "./src/campaigns";
 import { createHash } from "node:crypto";
+test("lockfile includes all esbuild platform packages with matching versions", () => {
+  const { packages } = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+  const esbuild = packages["node_modules/esbuild"];
+  for (const [name, expected] of Object.entries(esbuild.optionalDependencies)) {
+    const pkg = packages["node_modules/" + name];
+    assert.equal(pkg?.version, expected, name);
+    assert.ok(pkg.resolved && pkg.integrity, name);
+  }
+  for (const [path, pkg] of Object.entries(packages)) {
+    if (!pkg.link) assert.ok(pkg.version?.trim(), "Missing version for " + path);
+  }
+});
+
 test("every demo SKU has a unique image pair and complete catalog metadata", () => {
   const catalog = fs.readFileSync("catalog.psv", "utf8");
   const source = "../backend/src/main/resources/catalog.psv";
