@@ -1,6 +1,6 @@
 // Run only during Vercel builds without a backend. No writes to the Docker build inputs.
 import { readFileSync, writeFileSync } from "node:fs";
-const rows = readFileSync("backend/src/main/resources/catalog.psv", "utf8")
+const rows = readFileSync("catalog.psv", "utf8")
   .trim()
   .split(/\r?\n/);
 const products = rows
@@ -82,7 +82,7 @@ const discovery = {
   deals: rank((p) => 1 - p.price / p.mrp),
   best: rank((p) => p.popularity),
 };
-const file = "frontend/dist/index.html";
+const file = "dist/index.html";
 const html = readFileSync(file, "utf8");
 const data = JSON.stringify({ products, discovery }).replaceAll("<", "\\u003c");
 writeFileSync(

@@ -107,8 +107,12 @@ import { remember } from "./src/store";
 import { Campaigns } from "./src/campaigns";
 import { createHash } from "node:crypto";
 test("every demo SKU has a unique image pair and complete catalog metadata", () => {
-  const rows = fs
-    .readFileSync("../backend/src/main/resources/catalog.psv", "utf8")
+  const catalog = fs.readFileSync("catalog.psv", "utf8");
+  const source = "../backend/src/main/resources/catalog.psv";
+  if (fs.existsSync(source)) {
+    assert.equal(catalog, fs.readFileSync(source, "utf8"), "Refresh frontend/catalog.psv from the backend seed");
+  }
+  const rows = catalog
     .trim()
     .split("\n")
     .map((line) => line.split("|"));

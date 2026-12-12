@@ -7,7 +7,7 @@ async function get(path, type) {
   const response = await fetch(base + (path === "/index.html" ? "/" : path), {
     signal: AbortSignal.timeout(60000),
   });
-  assert.ok(response.ok, path + " returned " + response.status);
+  assert.equal(response.status, 200, path + " returned " + response.status);
   assert.match(response.headers.get("content-type") || "", type);
   return Buffer.from(await response.arrayBuffer());
 }
@@ -27,12 +27,19 @@ if (!process.env.SHOPZY_API_ORIGIN) {
     discovery.campaigns.filter((c) => c.kind === "Category").length,
     7,
   );
-  for (const path of [
-    products[0].image,
-    products.at(-1).gallery,
-    "/photos/summer.jpg",
-  ]) {
-    assert.equal((await get(path, /image\/jpeg/)).readUInt16BE(0), 0xffd8);
+  const images = new Set([
+    ...products.flatMap(p => [p.image, p.gallery]),
+    ...discovery.campaigns.filter(c => c.image).map(c => c.image),
+  ]);
+  assert.equal(images.size, 131);
+  const paths = [...images];
+  for (let i=0; i<paths.length; i+=6) {
+    await Promise.all(paths.slice(i,i+6).map(async path => {
+      assert.match(path, /^\/photos\/[a-z0-9-]+\.jpg$/);
+      const bytes = await get(path, /image\/jpeg/);
+      assert.equal(bytes.readUInt16BE(0), 0xffd8, path);
+      assert.equal(bytes.readUInt16BE(bytes.length-2), 0xffd9, path);
+    }));
   }
 } else {
   assert.ok(!match, "Unexpected preview in API mode");

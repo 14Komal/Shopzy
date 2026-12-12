@@ -2,7 +2,7 @@
 **/.env*
 **/node_modules
 **/dist
-backend/target
-backend/src/main/java
-backend/src/test
-backend/src/main/resources/application.properties
+backend/
+compose.yaml
+setup-env.sh
+smoke.mjs

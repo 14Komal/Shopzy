@@ -125,10 +125,20 @@ To check the UI, use a customer session and a separate private window for the se
 
 ## Deploy the storefront on Vercel
 
-Use the repository root for the shopzy project, with GitHub repository 14Komal/Shopzy and production branch main. The root vercel.ts installs dependencies in frontend and publishes frontend/dist only. Commit the deployment files and push main before connecting GitHub so future builds use these settings.
+The existing **14komals-projects/shopzy** project is linked to the repository root on disk. Keep its Vercel **Root Directory** set to `frontend`. Vercel runs the following settings inside that directory. The root `vercel.ts` re-exports the same configuration for CLI uploads.
 
-Run `sh deploy-vercel.sh` in an authenticated Vercel CLI session with the intended team active. On the first run it creates shopzy, links the directory and connects GitHub. Grant the Vercel GitHub app access to 14Komal/Shopzy if prompted. If the project already exists, inspect it before linking with `vercel link --project shopzy --yes` and `vercel git connect https://github.com/14Komal/Shopzy.git --project shopzy --yes`.
+| Setting | Value |
+| --- | --- |
+| Framework preset | Other (static esbuild) |
+| Install | `npm ci --include=dev` |
+| Build without Railway | `npm run build:preview` |
+| Build with Railway | `npm run build` |
+| Output directory | `dist` |
 
-Leave SHOPZY_API_ORIGIN unset until Railway is ready. The Vercel-only preview embeds 64 demo products from the existing catalog. Search, filters and detail pages work without an API. Account, payment, cart, wishlist and support actions stay hidden. This build does not change Docker or the local dev server.
+Use the committed frontend lockfile. Adding `--prefix frontend` here would resolve the manifest at `frontend/frontend/package.json`. Only the generated static files are published. There are no Vercel functions.
 
-After Railway deployment, export SHOPZY_API_ORIGIN as the public HTTPS origin of Spring Boot without /api and rerun `sh deploy-vercel.sh`. The script checks the backend, updates the production environment variable, deploys, and checks the storefront and API responses. For Git deployments set the same variable for each Vercel environment that needs it and redeploy. Keep all database and payment secrets on Railway.
+With SHOPZY_API_ORIGIN unset, the preview embeds 64 demo products and uses 131 local images. Sign-in, purchases and other server actions stay hidden. If the seed changes, run `cp backend/src/main/resources/catalog.psv frontend/catalog.psv` and commit both files. Tests check the two catalogs agree when the backend is present.
+
+From the linked repository root run `sh deploy-vercel.sh` for a production release. It checks the existing project identity, tests the frontend, builds it, and verifies the resulting deployment including the HTML, JS, CSS and each preview image. For automatic Git deployments ensure the Vercel Git connection uses 14Komal/Shopzy on main.
+
+After Railway is ready, set SHOPZY_API_ORIGIN to the HTTPS Spring origin without /api in Vercel and redeploy. For CLI releases export that value locally before running the script so the CLI sees the same build configuration. The script then validates the backend URL, updates the production variable, and checks the deployed API. Database and payment secrets stay on Railway. The normal Docker build still runs `npm run build` and Nginx proxies to the local Spring Boot service.
